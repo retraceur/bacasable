@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Add a `--blueprint <path|url>` option to the `start` command. Both Blueprint v1 and v2 declarations are accepted and merged with bacÀsable settings (bacÀsable debug constants are defaults the Blueprint can override, the mail interceptor always runs first).
+- Refuse `wordpress.org` resources in Blueprints (`wordpress.org/plugins`, `wordpress.org/themes`, bare plugin/theme slugs) with an explicit error suggesting a GitHub URL instead (#20).
+- Warn when a Blueprint sets a WP/PHP version, as they are driven by `--retraceur` and `--php`.
+
+### Changed
+
+- Update `@wp-playground/cli` to `^3.1.68` (includes the multi-worker Blueprint fixes of 3.1.66).
+
 
 ## [1.0.0] - 2026-09-15
 
@@ -20,7 +30,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Support any release tag from the Atom feed out of the box, including pre-releases (`4.0.0-beta1`, `4.0.0-RC1`, etc.).
 - Detect `latest` as the most recent stable release, skipping pre-releases automatically.
 - Intercept all outgoing emails during development and save them to `wp-content/bacasable-emails.json` via an injected mu-plugin.
-- Enable WordPress debug constants by default via `blueprint.constants`:
+- Enable WP debug constants by default via `blueprint.constants`:
   - `WP_DEBUG: true` and `WP_SCRIPT_DEBUG: true` for all modes.
   - `WP_DEBUG_LOG: true` and `WP_DEBUG_DISPLAY: false` for `retraceur` and `wp-content` modes (errors written to `wp-content/debug.log`).
   - `WP_DEBUG_DISPLAY: true` for `plugin` and `theme` modes.
@@ -73,7 +83,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- Initial release of bacÀsable as a fork of [wp-now](https://github.com/WordPress/playground-tools/tree/trunk/packages/wp-now).
+- Initial release of bacÀsable as a fork of [wp-now](https://github.com/wordpress/playground-tools/tree/trunk/packages/wp-now).
 - Download Retraceur from GitHub (`retraceur/coeur`) instead of wordpress.org.
 - Static version mapping for Retraceur versions (`2.0.0`, `2.0.1`, `3.x`, etc.).
 - Automatic mode detection: `plugin`, `theme`, `wp-content`, `retraceur`.

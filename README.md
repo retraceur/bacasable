@@ -44,6 +44,7 @@ npx @retraceur/bacasable start
 | `--port=<port>` | Server port | `8881` |
 | `--retraceur=<version>` | Retraceur version | `latest` |
 | `--mode=<mode>` | Force a mode (plugin\|theme\|wp-content\|retraceur) | Auto-detected |
+| `--blueprint=<path\|url>` | Run a Blueprint at startup (v1 or v2). `wordpress.org` plugins/themes are not supported: use GitHub URLs | None |
 
 ### Automatic Mode Detection
 
@@ -106,7 +107,7 @@ Emails are saved to `wp-content/bacasable-emails.json` instead of being sent.
 
 ### Debug
 
-bacÀsable enables WordPress debug constants by default:
+bacÀsable enables WP debug constants by default:
 
 | Constant | plugin / theme | wp-content / retraceur |
 |----------|---------------|------------------------|
