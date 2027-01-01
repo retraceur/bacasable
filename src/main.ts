@@ -19,6 +19,14 @@ import { portFinder } from './port-finder.js';
 import { DEFAULT_PHP_VERSION, DEFAULT_RETRACEUR_VERSION } from './constants.js';
 import { runPhpcs } from './phpcs.js';
 import { runPhpunit } from './phpunit.js';
+import {
+	assertNoWordPressOrgResources,
+	getBlueprintWarnings,
+	loadBlueprint,
+	mergeBlueprints,
+	UnsupportedResourceError,
+	type BlueprintDeclaration,
+} from './blueprint.js';
 
 export type Mode =
 	| 'plugin'
@@ -33,6 +41,7 @@ export interface BacAsableOptions {
 	port?: number;
 	retraceur?: string;
 	mode?: Mode;
+	blueprint?: string;
 }
 
 export interface BacAsableServer {
@@ -137,6 +146,31 @@ function buildMounts(
 	return mounts;
 }
 
+const MAIL_INTERCEPTOR = `<?php
+					/**
+					 * bacÀsable Mail Interceptor
+					 * Intercepts all emails and writes them to wp-content/bacasable-emails.json.
+					 */
+					add_filter( 'wp_mail', function( array $args ): array {
+						$log_file = WP_CONTENT_DIR . '/bacasable-emails.json';
+						$emails   = file_exists( $log_file )
+							? json_decode( file_get_contents( $log_file ), true ) ?? []
+							: [];
+
+						$emails[] = [
+							'date'    => date( 'c' ),
+							'to'      => $args['to'],
+							'subject' => $args['subject'],
+							'message' => $args['message'],
+							'headers' => $args['headers'],
+						];
+
+						file_put_contents( $log_file, json_encode( $emails, JSON_PRETTY_PRINT ) );
+
+						// Make sure the email is not sent to the actual recipient.
+						return array_merge( $args, [ 'to' => '' ] );
+					} );`;
+
 /**
  * Start bacÀsable
  *
@@ -171,6 +205,16 @@ export async function startBacasable( options: BacAsableOptions ): Promise<BacAs
 	// Build the mounts.
 	const mounts = buildMounts( mode, projectPath, retraceurPath );
 
+	// Optional user Blueprint: no wordpress.org resources, merged with bacÀsable settings.
+	let userBlueprint: BlueprintDeclaration | undefined;
+
+	if ( options.blueprint ) {
+		userBlueprint = await loadBlueprint( options.blueprint, process.cwd() );
+		assertNoWordPressOrgResources( userBlueprint );
+		getBlueprintWarnings( userBlueprint ).forEach( ( warning ) => output?.log( `⚠️  Blueprint: ${ warning }` ) );
+		output?.log( `blueprint: ${ options.blueprint }` );
+	}
+
 	// Intercept `stdout` to replace WP trademark with "Retraceur" in the output.
 	const originalWrite = process.stdout.write.bind( process.stdout );
 	( process.stdout.write as any ) = ( chunk: any, ...args: any[] ) => {
@@ -204,6 +248,18 @@ export async function startBacasable( options: BacAsableOptions ): Promise<BacAs
 		retraceurConstants.WP_DEBUG_DISPLAY = false;
 	}
 
+	const mailInterceptorStep = {
+		step: 'writeFile',
+		path: '/wordpress/wp-content/mu-plugins/bacasable-mail-interceptor.php',
+		data: MAIL_INTERCEPTOR,
+	};
+
+	const blueprint = mergeBlueprints( userBlueprint, {
+		constants: retraceurConstants,
+		steps: [ mailInterceptorStep ],
+		muPlugins: [ { filename: 'bacasable-mail-interceptor.php', content: MAIL_INTERCEPTOR } ],
+	} );
+
 	// Launch the CLI with the specified options.
 	const server = await runCLI( {
 		command: 'server',
@@ -211,39 +267,7 @@ export async function startBacasable( options: BacAsableOptions ): Promise<BacAs
 		wordpressInstallMode: 'do-not-attempt-installing',
 		'mount-before-install': mounts,
 		port,
-		blueprint: {
-			constants: retraceurConstants,
-			steps: [
-				{
-					step: 'writeFile',
-					path: '/wordpress/wp-content/mu-plugins/bacasable-mail-interceptor.php',
-					data: `<?php
-					/**
-					 * bacÀsable Mail Interceptor
-					 * Intercepts all emails and writes them to wp-content/bacasable-emails.json.
-					 */
-					add_filter( 'wp_mail', function( array $args ): array {
-						$log_file = WP_CONTENT_DIR . '/bacasable-emails.json';
-						$emails   = file_exists( $log_file )
-							? json_decode( file_get_contents( $log_file ), true ) ?? []
-							: [];
-
-						$emails[] = [
-							'date'    => date( 'c' ),
-							'to'      => $args['to'],
-							'subject' => $args['subject'],
-							'message' => $args['message'],
-							'headers' => $args['headers'],
-						];
-
-						file_put_contents( $log_file, json_encode( $emails, JSON_PRETTY_PRINT ) );
-
-						// Make sure the email is not sent to the actual recipient.
-						return array_merge( $args, [ 'to' => '' ] );
-					} );`,
-				},
-			],
-		},
+		blueprint,
 	} );
 
 	// Restore the original `stdout.write` function to avoid affecting other parts of the application.
@@ -278,11 +302,21 @@ program
 		'--mode <mode>',
 		'Mode (plugin|theme|wp-content|retraceur|index)'
 	)
+	.option( '--blueprint <path|url>', 'Blueprint (JSON file or URL) to run at startup' )
 	.action( async ( options ) => {
-		await startBacasable( {
-			...options,
-			port: parseInt( options.port ),
-		} );
+		try {
+			await startBacasable( {
+				...options,
+				port: parseInt( options.port ),
+			} );
+		} catch ( error ) {
+			if ( error instanceof UnsupportedResourceError ) {
+				console.error( error.message );
+				process.exit( 1 );
+			}
+
+			throw error;
+		}
 	} );
 
 program
