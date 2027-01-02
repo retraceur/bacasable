@@ -13,10 +13,10 @@ import { downloadRetraceur } from './download.js';
 import { isRetraceurDirectory } from './utils/is-retraceur-directory.js';
 import { isPluginDirectory } from './utils/is-plugin-directory.js';
 import { isThemeDirectory } from './utils/is-theme-directory.js';
-import { isWpContentDirectory, hasThemesDirectory } from './utils/is-wp-content-directory.js';
+import { isWpContentDirectory, hasDefaultTheme } from './utils/is-wp-content-directory.js';
 import { output } from './output.js';
 import { portFinder } from './port-finder.js';
-import { DEFAULT_PHP_VERSION, DEFAULT_RETRACEUR_VERSION } from './constants.js';
+import { DEFAULT_PHP_VERSION, DEFAULT_RETRACEUR_VERSION, DEFAULT_THEME } from './constants.js';
 import { runPhpcs } from './phpcs.js';
 import { runPhpunit } from './phpunit.js';
 import {
@@ -127,12 +127,12 @@ function buildMounts(
 				vfsPath: '/wordpress/wp-content',
 			} );
 
-			// If the themes directory is empty, mount the default Retraceur themes directory.
-			if ( ! hasThemesDirectory( projectPath ) ) {
-				output?.log( '🎨 No themes found, mounting Retraceur themes directory...' );
+			// The default theme must always be available, whatever the local themes directory contains.
+			if ( ! hasDefaultTheme( projectPath ) ) {
+				output?.log( `🎨 Mounting Retraceur's default theme "${ DEFAULT_THEME }"...` );
 				mounts.push( {
-					hostPath: path.join( retraceurPath, 'wp-content', 'themes' ),
-					vfsPath: '/wordpress/wp-content/themes',
+					hostPath: path.join( retraceurPath, 'wp-content', 'themes', DEFAULT_THEME ),
+					vfsPath: `/wordpress/wp-content/themes/${ DEFAULT_THEME }`,
 				} );
 			}
 			break;

@@ -17,6 +17,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Update `@wp-playground/cli` to `^3.1.68` (includes the multi-worker Blueprint fixes of 3.1.66).
 
+### Fixed
+
+- Fix the `The theme directory "point" does not exist.` error in `wp-content` mode when the local `themes/` directory contains other themes: Retraceur's default theme is now mounted unless a local copy is found.
+
 
 ## [1.0.0] - 2026-09-15
 

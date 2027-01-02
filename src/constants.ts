@@ -24,3 +24,8 @@ export const DEFAULT_PHP_VERSION = '8.3';
  * The default Retraceur version to use when running the WP Now server.
  */
 export const DEFAULT_RETRACEUR_VERSION = 'latest';
+
+/**
+ * Retraceur's default theme.
+ */
+export const DEFAULT_THEME = 'point';
